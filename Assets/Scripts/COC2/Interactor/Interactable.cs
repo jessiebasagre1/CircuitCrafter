@@ -118,6 +118,24 @@ namespace CSSSimulation.Interaction
         /// </summary>
         protected virtual InputChannel DefaultChannel { get { return InputChannel.Interact; } }
 
+        /// <summary>
+        /// Who wins when the player is standing inside two triggers at once. Higher wins, whatever
+        /// the distances; the nearest of the equals is used when the priorities tie.
+        ///
+        /// WHY DISTANCE ALONE IS NOT ENOUGH
+        ///
+        /// A cable lying on the tester bench sits INSIDE the tester station's trigger. Standing
+        /// there the player is zero metres from both, the tie goes to whichever was registered
+        /// first, and the prompt says "Press E" for the tester instead of "Press G" for the cable
+        /// they actually came for. Nothing is wrong with either collider - the player really is
+        /// in both - so the object that should win says so here instead of the scene being rebuilt
+        /// to keep them apart.
+        ///
+        /// Leave at 0 for ordinary stations. Negative loses to everything else but still works when
+        /// it is the only thing in range.
+        /// </summary>
+        public virtual int SelectionPriority { get { return 0; } }
+
         /// <summary>The control that actually operates this object. Read by PlayerInteractor.</summary>
         public InputChannel Channel
         {

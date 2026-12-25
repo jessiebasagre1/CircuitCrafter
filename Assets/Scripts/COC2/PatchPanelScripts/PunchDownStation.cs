@@ -57,6 +57,17 @@ namespace CSSSimulation.Networking
         [Tooltip("Optional. Shown if the player tries the station too early.")]
         public DialogSequence lockedDialog;
 
+        [Header("Lock once finished")]
+        [Tooltip("Once the patch panel is DONE - every port punched and every plugging phase passed - " +
+                 "pressing E here no longer opens the station. Without this the player can walk back " +
+                 "to the panel while carrying the server or client cable, press E, and re-enter a " +
+                 "stage they already finished (which also resets it). Untick to allow re-entry.")]
+        public bool lockWhenFinished = true;
+
+        [Tooltip("Optional. Shown when the player presses E at a finished patch panel. Leave empty to " +
+                 "use a built-in message.")]
+        public DialogSequence finishedDialog;
+
         [Header("Testing shortcut")]
         [Tooltip("Press anywhere in the scene to open the board directly - no walking up, no gate, " +
                  "no trigger collider. Set to None to switch it off.")]
@@ -273,6 +284,14 @@ namespace CSSSimulation.Networking
                 return;
             }
 
+            // Already done: the punching and every plugging phase have passed. The player is here
+            // with a cable in hand, not to terminate anything, so the station stays shut.
+            if (IsFinished)
+            {
+                ShowFinishedMessage();
+                return;
+            }
+
             string missing = FirstUnfinishedStage();
             if (missing != null)
             {
@@ -334,6 +353,79 @@ namespace CSSSimulation.Networking
                 if (!TaskManager.Instance.IsTaskComplete(id)) return id;
             }
             return null;
+        }
+
+        /// <summary>
+        /// True when this station's whole job is done: the punching task is complete AND every
+        /// plugging phase has passed.
+        ///
+        /// Judged from TaskManager wherever a task id exists, because that survives a save and
+        /// reload - the boards' own HasFinished flags are runtime-only. A phase with no task id
+        /// falls back to its own state. Requiring the phases too matters: leaving the station
+        /// after punching but before the cords are done must NOT lock the player out of the
+        /// cording they still have to do.
+        /// </summary>
+        public bool IsFinished
+        {
+            get
+            {
+                if (!lockWhenFinished) return false;
+                if (TaskManager.Instance == null) return false;
+                if (!TaskRegisteredAndComplete(taskId)) return false;
+
+                foreach (PatchCordBoard phase in Phases())
+                {
+                    if (!string.IsNullOrEmpty(phase.taskId) && TaskIsRegistered(phase.taskId))
+                    {
+                        if (!TaskManager.Instance.IsTaskComplete(phase.taskId)) return false;
+                    }
+                    else if (!(phase.HasFinished && phase.LastResultPassed))
+                    {
+                        return false;
+                    }
+                }
+                return true;
+            }
+        }
+
+        static bool TaskIsRegistered(string id)
+        {
+            int current, required;
+            return !string.IsNullOrEmpty(id) && TaskManager.Instance != null &&
+                   TaskManager.Instance.TryGetProgress(id, out current, out required);
+        }
+
+        static bool TaskRegisteredAndComplete(string id)
+        {
+            return TaskIsRegistered(id) && TaskManager.Instance.IsTaskComplete(id);
+        }
+
+        static DialogSequence builtInFinishedDialog;
+
+        void ShowFinishedMessage()
+        {
+            Debug.LogWarning("[PunchDownStation] Station stays shut - the patch panel is already " +
+                             "finished. (Untick 'Lock When Finished' to allow re-entry.)", this);
+
+            if (DialogManager.Instance == null || DialogManager.Instance.IsDialogOpen) return;
+
+            DialogSequence toShow = finishedDialog;
+            if (toShow == null)
+            {
+                if (builtInFinishedDialog == null)
+                    builtInFinishedDialog = ScriptableObject.CreateInstance<DialogSequence>();
+
+                builtInFinishedDialog.lines.Clear();
+                builtInFinishedDialog.lines.Add(new DialogLine
+                {
+                    speakerName = "Guide",
+                    text = "The patch panel is already finished - every port is punched down and " +
+                           "patched. Carry on with the cables."
+                });
+                toShow = builtInFinishedDialog;
+            }
+
+            DialogManager.Instance.ShowDialog(toShow);
         }
 
         public bool IsUnlocked

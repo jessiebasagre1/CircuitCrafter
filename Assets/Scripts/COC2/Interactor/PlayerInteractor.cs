@@ -73,6 +73,28 @@ namespace CSSSimulation.Interaction
 
         static bool suppressRequested;
 
+        /// <summary>
+        /// Replaces the world prompt's text for this frame, and hides the station and pick-up
+        /// buttons. Call it every frame the message applies.
+        ///
+        /// For the moment the nearest station is NOT what the player is about to do. Holding a
+        /// cable beside the patch panel, the nearest interactable is the panel's workstation, so
+        /// the prompt said "Press E to interact" while the thing that would actually happen is F
+        /// plugging the cable in. Whoever knows what the next press really does says so here.
+        ///
+        /// Tied to a frame number rather than a flag that gets cleared, so a refresh in the middle
+        /// of a frame - which this component does on every trigger event - cannot eat the request
+        /// before the frame's prompt is drawn.
+        /// </summary>
+        public static void OverridePromptThisFrame(string text)
+        {
+            overrideText = text;
+            overrideFrame = Time.frameCount;
+        }
+
+        static string overrideText;
+        static int overrideFrame = -1;
+
         [Header("Input")]
         [Tooltip("Operates stations, panels and machines.")]
         public KeyCode interactKey = KeyCode.E;
@@ -381,11 +403,17 @@ namespace CSSSimulation.Interaction
             // player to press a key that is being swallowed is worse than no prompt at all.
             bool dialogUp = DialogManager.Instance != null && DialogManager.Instance.IsDialogOpen;
 
-            bool wantPrompt = has && !suppressRequested && !dialogUp &&
+            // Somebody knows better than the nearest station what the next press will do - see
+            // OverridePromptThisFrame. Its text replaces the station's, and the station's own touch
+            // buttons stay off so a tap cannot do something the prompt does not say.
+            bool overridden = !string.IsNullOrEmpty(overrideText) && overrideFrame == Time.frameCount;
+
+            bool wantPrompt = (has || overridden) && !suppressRequested && !dialogUp &&
                               (promptOnTouchDevices || !TouchSession);
 
             if (promptUI != null) promptUI.SetActive(wantPrompt);
-            if (promptLabel != null && wantPrompt) promptLabel.text = BuildPrompt(current);
+            if (promptLabel != null && wantPrompt)
+                promptLabel.text = overridden ? overrideText : BuildPrompt(current);
 
             // The touch buttons follow the same rules as the prompt, and for a stronger reason.
             //
@@ -399,7 +427,7 @@ namespace CSSSimulation.Interaction
             // So a station being open hides these, and StationExitButton's Back takes over. Note
             // that a scene with no StationExitButton in it never suppresses, and so never hides
             // these - which is why the check in Start() below matters.
-            bool wantButtons = has && !suppressRequested && !dialogUp;
+            bool wantButtons = has && !suppressRequested && !dialogUp && !overridden;
 
             if (interactButton != null)
                 interactButton.gameObject.SetActive(wantButtons && !isPickup);
@@ -425,6 +453,7 @@ namespace CSSSimulation.Interaction
 
             Interactable best = null;
             float bestDistance = float.MaxValue;
+            int bestPriority = int.MinValue;
             Vector3 here = transform.position;
 
             foreach (Interactable it in inRange)
@@ -442,7 +471,16 @@ namespace CSSSimulation.Interaction
                 else
                     d = Vector3.Distance(here, it.transform.position);
 
-                if (d < bestDistance) { bestDistance = d; best = it; }
+                // Priority first, distance second. Two triggers that overlap leave the player zero
+                // metres from both, and distance alone then hands the press to whichever was
+                // registered first - see Interactable.SelectionPriority.
+                int priority = it.SelectionPriority;
+                if (priority > bestPriority || (priority == bestPriority && d < bestDistance))
+                {
+                    bestPriority = priority;
+                    bestDistance = d;
+                    best = it;
+                }
             }
             return best;
         }

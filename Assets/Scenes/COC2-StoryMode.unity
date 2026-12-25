@@ -4120,6 +4120,13 @@ MonoBehaviour:
   inputChannel: 0
   logRangeChanges: 1
   stationName: Client
+  bypassGateForTesting: 0
+  requiredTaskIds:
+  - crimp_cable
+  - test_cable
+  - punch_patch_panel
+  - patch_to_switch
+  lockedDialog: {fileID: 0}
   fields:
   - label: IP address
     input: {fileID: 870549139}
@@ -7593,6 +7600,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1326899037}
+  - {fileID: 525070680}
+  - {fileID: 432498599}
   - {fileID: 1928758053}
   - {fileID: 1366085338}
   - {fileID: 483745484}
@@ -11366,6 +11375,37 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7a2c2a5d5ebbe804898f39e697d780cb, type: 3}
+--- !u!1 &432498598
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 432498599}
+  m_Layer: 0
+  m_Name: ClientCableArrowPos
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &432498599
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 432498598}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.308, y: 0.034999996, z: -0.43499994}
+  m_LocalScale: {x: 2.5822, y: 2.5822, z: 2.5822}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 259692951}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &436225012
 GameObject:
   m_ObjectHideFlags: 0
@@ -14114,6 +14154,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 2290275893891794538, guid: 2ce861c32981e6140ab57848880b8b7c, type: 3}
   m_PrefabInstance: {fileID: 1945165117}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &525070679
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 525070680}
+  m_Layer: 0
+  m_Name: ServerCableArrowPos
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &525070680
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 525070679}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.329, y: 0.034999996, z: -0.43499994}
+  m_LocalScale: {x: 2.5822, y: 2.5822, z: 2.5822}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 259692951}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1001 &527470471
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -55933,6 +56004,13 @@ MonoBehaviour:
   inputChannel: 0
   logRangeChanges: 1
   stationName: Server
+  bypassGateForTesting: 0
+  requiredTaskIds:
+  - crimp_cable
+  - test_cable
+  - punch_patch_panel
+  - patch_to_switch
+  lockedDialog: {fileID: 0}
   fields:
   - label: IP address
     input: {fileID: 1021666334}
@@ -58681,6 +58759,8 @@ MonoBehaviour:
   requiredTaskIds:
   - test_cable
   lockedDialog: {fileID: 0}
+  lockWhenFinished: 1
+  finishedDialog: {fileID: 0}
   testEnterKey: 291
   testNextPhaseKey: 292
   skipPunchingForTesting: 0
@@ -82711,11 +82791,11 @@ PrefabInstance:
     - target: {fileID: 8359260494268656333, guid: 607e2c9f05fb95f4bba0dcbdbaadf6df, type: 3}
       propertyPath: steps.Array.data[5].target
       value: 
-      objectReference: {fileID: 1928758053}
+      objectReference: {fileID: 525070680}
     - target: {fileID: 8359260494268656333, guid: 607e2c9f05fb95f4bba0dcbdbaadf6df, type: 3}
       propertyPath: steps.Array.data[6].target
       value: 
-      objectReference: {fileID: 1928758053}
+      objectReference: {fileID: 525070680}
     - target: {fileID: 8359260494268656333, guid: 607e2c9f05fb95f4bba0dcbdbaadf6df, type: 3}
       propertyPath: steps.Array.data[7].target
       value: 
@@ -82727,7 +82807,7 @@ PrefabInstance:
     - target: {fileID: 8359260494268656333, guid: 607e2c9f05fb95f4bba0dcbdbaadf6df, type: 3}
       propertyPath: steps.Array.data[9].target
       value: 
-      objectReference: {fileID: 1366085338}
+      objectReference: {fileID: 432498599}
     - target: {fileID: 8359260494268656333, guid: 607e2c9f05fb95f4bba0dcbdbaadf6df, type: 3}
       propertyPath: steps.Array.data[0].witness
       value: 

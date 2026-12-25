@@ -5491,7 +5491,7 @@ MonoBehaviour:
   useKeyboardInteract: 0
   interactKey: 101
   castRadius: 0.05
-  pickupRange: 3
+  pickupRange: 4
   plugRange: 2
   visibilityObstructionMask:
     serializedVersion: 2
@@ -6129,13 +6129,7 @@ MonoBehaviour:
     text: Pinch to zoom and drag an empty area to move the view. Use the Exit button
       to leave the station.
   showAssemblyIntro: 1
-  assemblyIntroLines:
-  - speakerName: Guide
-    text: 'Assembly stage: put every part back into the system unit and reconnect
-      every cable you removed.'
-  - speakerName: Guide
-    text: Work in reverse order - the last part you removed goes back first. Close
-      any clip or lever before fitting the part that sits on top of it.
+  assemblyIntroLines: []
   assemblyControlsPC:
   - speakerName: Guide
     text: Drag a part from the hotbar onto its place in the system unit. Its slot
@@ -58327,6 +58321,42 @@ PrefabInstance:
       propertyPath: dragCamera
       value: 
       objectReference: {fileID: 1221662504}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0.0527
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5025
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0.295
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 1733662923713372339, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: -90
+      objectReference: {fileID: 0}
     - target: {fileID: 2708219512517646354, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
       propertyPath: description
       value: "A GPU (Graphics Processing Unit) is a computer chip designed to perform
@@ -58347,9 +58377,17 @@ PrefabInstance:
       propertyPath: dragCamera
       value: 
       objectReference: {fileID: 1221662504}
+    - target: {fileID: 6989782177567847973, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: removalDialog
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 7379954879943188923, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7647031142210683839, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0.022
       objectReference: {fileID: 0}
     - target: {fileID: 8033541194689345858, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
       propertyPath: dragCamera
@@ -58394,6 +58432,10 @@ PrefabInstance:
     - target: {fileID: 8383147243893308491, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
       propertyPath: m_Center.z
       value: -0.0019004681
+      objectReference: {fileID: 0}
+    - target: {fileID: 8417634793341823084, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
+      propertyPath: removalDialog
+      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 8453714391199127613, guid: 72aa98206dd4ae34fa2e395ffae66677, type: 3}
       propertyPath: description
@@ -63808,7 +63850,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!223 &6756083020982794134
 Canvas:
   m_ObjectHideFlags: 0
@@ -65567,7 +65609,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4517655982018847914, guid: bdc8bcf5de06e034a899207bb8785d3d, type: 3}
       propertyPath: m_text
-      value: Press Space to continue
+      value: Tap to continue
       objectReference: {fileID: 0}
     - target: {fileID: 6818330433238451798, guid: bdc8bcf5de06e034a899207bb8785d3d, type: 3}
       propertyPath: m_Name

@@ -374,7 +374,9 @@ namespace CircuitCrafter.Assessment.UI
             if (exportStatusText == null) return;
 
             exportStatusText.text = string.IsNullOrEmpty(path)
-                ? "Export failed - see the console for details."
+                ? (string.IsNullOrEmpty(ResultsRepository.LastExportMessage)
+                    ? "Export failed - see the console for details."
+                    : ResultsRepository.LastExportMessage)
                 : $"Exported to:\n{path}";
         }
 

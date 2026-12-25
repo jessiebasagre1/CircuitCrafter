@@ -71,6 +71,25 @@ namespace CSSSimulation.Networking
         [Tooltip("Shown in messages, e.g. 'Server' or 'Router'.")]
         public string stationName = "Server";
 
+        [Header("Gate - which stages must be finished first")]
+        [Tooltip("TESTING ONLY. Lets the player in whatever they have or have not finished. It warns " +
+                 "in the Console on every Play and every entry, so it cannot be shipped by accident. " +
+                 "UNTICK before a graded build.")]
+        public bool bypassGateForTesting = false;
+
+        [Tooltip("Task ids that must ALL be complete before this machine can be entered. COC2 is done " +
+                 "in order - cables, test, patch panel, patch cords - and configuring the server and " +
+                 "client is the LAST step, so all four earlier tasks are listed by default.\n\n" +
+                 "These must match the ids on COC2TaskSetup. An id that was never registered is " +
+                 "skipped (with a Console warning) rather than locking the station forever. " +
+                 "Empty = no gate.")]
+        public string[] requiredTaskIds = new string[]
+            { "crimp_cable", "test_cable", "punch_patch_panel", "patch_to_switch" };
+
+        [Tooltip("Optional. Shown when the player tries this machine too early. Leave empty to use a " +
+                 "built-in message that names the step they still need to finish.")]
+        public DialogSequence lockedDialog;
+
         [Header("The settings being marked")]
         public List<ConfigField> fields = new List<ConfigField>();
 
@@ -350,6 +369,17 @@ namespace CSSSimulation.Networking
         {
             if (IsOpen) return;
 
+            // THE GATE. Everything that sits the player down goes through here - the E key, the
+            // mobile Enter Station button (both arrive via Interact()), and the hand-off from a
+            // neighbouring station. COC2 is done in order, and this is the last step, so a machine
+            // whose earlier stages are unfinished stays shut and says why.
+            string missing = FirstUnfinishedStage();
+            if (missing != null)
+            {
+                ShowLockedMessage(missing);
+                return;
+            }
+
             if (briefingDialog != null && !shownBriefing && DialogManager.Instance != null &&
                 !DialogManager.Instance.IsDialogOpen)
             {
@@ -418,11 +448,112 @@ namespace CSSSimulation.Networking
             return Vector3.Distance(playerPosition, trigger.bounds.ClosestPoint(playerPosition));
         }
 
+        // ---------------------------------------------------------------- the gate
+
+        /// <summary>True when every required stage is finished (or the gate is bypassed).</summary>
+        public bool IsUnlocked
+        {
+            get { return FirstUnfinishedStage() == null; }
+        }
+
+        /// <summary>
+        /// Null when this machine may be entered, otherwise the first task id still outstanding.
+        ///
+        /// A machine that is ALREADY configured is always let back in. The player has to return to
+        /// it to run the ping, and a stale or hand-edited save must never lock them out of a
+        /// machine they have genuinely finished.
+        /// </summary>
+        string FirstUnfinishedStage()
+        {
+            if (bypassGateForTesting)
+            {
+                Debug.LogWarning("[DeviceConfigStation] " + stationName + ": GATE BYPASSED. This is " +
+                                 "a testing setting - untick 'Bypass Gate For Testing' before a " +
+                                 "graded build.", this);
+                return null;
+            }
+
+            if (IsConfigured) return null;
+            if (requiredTaskIds == null || requiredTaskIds.Length == 0) return null;
+
+            if (TaskManager.Instance == null)
+            {
+                Debug.LogWarning("[DeviceConfigStation] No TaskManager in the scene, so the stage " +
+                                 "gate cannot be checked. Letting the player in.", this);
+                return null;
+            }
+
+            foreach (string id in requiredTaskIds)
+            {
+                if (string.IsNullOrEmpty(id)) continue;
+
+                int current, required;
+                if (!TaskManager.Instance.TryGetProgress(id, out current, out required))
+                    continue;   // never registered: skipping beats a station that can never open
+
+                if (!TaskManager.Instance.IsTaskComplete(id)) return id;
+            }
+            return null;
+        }
+
+        static DialogSequence builtInLockedDialog;
+
+        void ShowLockedMessage(string missingTaskId)
+        {
+            Debug.LogWarning("[DeviceConfigStation] " + stationName + " stays shut - '" + missingTaskId +
+                             "' is not complete yet. (Tick 'Bypass Gate For Testing' to skip this " +
+                             "while testing.)", this);
+
+            if (DialogManager.Instance == null || DialogManager.Instance.IsDialogOpen) return;
+
+            DialogSequence toShow = lockedDialog;
+            if (toShow == null)
+            {
+                // Built in code so the gate explains itself with nothing to assign in the Inspector.
+                if (builtInLockedDialog == null)
+                    builtInLockedDialog = ScriptableObject.CreateInstance<DialogSequence>();
+
+                builtInLockedDialog.lines.Clear();
+                builtInLockedDialog.lines.Add(new DialogLine
+                {
+                    speakerName = "Guide",
+                    text = "You can't use the " + stationName + " yet. " + WhatIsMissing(missingTaskId) +
+                           " Server and client configuration is the last step - finish the earlier " +
+                           "tasks in order first."
+                });
+                toShow = builtInLockedDialog;
+            }
+
+            DialogManager.Instance.ShowDialog(toShow);
+        }
+
+        static string WhatIsMissing(string taskId)
+        {
+            switch (taskId)
+            {
+                case "crimp_cable": return "Make and crimp your network cables first.";
+                case "test_cable": return "Test your crimped cables with the cable tester first.";
+                case "punch_patch_panel": return "Punch down the patch panel first.";
+                case "patch_to_switch": return "Connect the patch cords to the switch first.";
+                default: return "An earlier task is not finished yet.";
+            }
+        }
+
         // ---------------------------------------------------------------- open / close
 
         public void Open()
         {
             if (IsOpen) return;
+
+            // Open() is public, so a UnityEvent or another script could call it and walk straight
+            // round the gate in Enter(). Same rule here, without a second dialog.
+            string missing = FirstUnfinishedStage();
+            if (missing != null)
+            {
+                Debug.LogWarning("[DeviceConfigStation] " + stationName + ": Open() refused - '" +
+                                 missing + "' is not complete yet.", this);
+                return;
+            }
 
             // Only one machine can be sat at. Two of these panels open together means two desktops
             // stacked on one canvas, and uGUI hands every click to whichever draws last - so the
@@ -815,6 +946,23 @@ namespace CSSSimulation.Networking
                 if (f.input == null) problems.Add(where + " has no Input Field assigned.");
                 if (string.IsNullOrEmpty(f.expectedValue))
                     problems.Add(where + " has no Expected Value, so nothing typed can ever be right.");
+            }
+
+            if (bypassGateForTesting)
+                problems.Add("Bypass Gate For Testing is ON, so this machine can be entered at any time. " +
+                             "Untick it before a graded build.");
+
+            if (requiredTaskIds != null && TaskManager.Instance != null)
+            {
+                foreach (string id in requiredTaskIds)
+                {
+                    if (string.IsNullOrEmpty(id)) continue;
+                    int cur, req;
+                    if (!TaskManager.Instance.TryGetProgress(id, out cur, out req))
+                        problems.Add("Required Task Id '" + id + "' was never registered with " +
+                                     "TaskManager (check COC2TaskSetup for a typo or a blank id), so " +
+                                     "the gate is skipping it.");
+                }
             }
 
             if (successDialog == null)

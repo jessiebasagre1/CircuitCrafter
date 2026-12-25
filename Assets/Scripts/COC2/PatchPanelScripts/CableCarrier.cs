@@ -444,6 +444,31 @@ namespace CSSSimulation.Networking
         // button. Plugging the ends in afterwards is handled by the sockets, not by this key.
         protected override InputChannel DefaultChannel { get { return InputChannel.Pickup; } }
 
+        /// <summary>
+        /// A cable that can be picked up right now beats any station the player is also standing
+        /// in. The cables are put on the bench beside the tester, inside the tester's trigger, and
+        /// without this the prompt read "Press E" for the tester instead of "Press G" for the
+        /// cable. A cable already in hand loses to everything, so it never shadows a station.
+        /// </summary>
+        public override int SelectionPriority
+        {
+            get
+            {
+                if (IsHeld) return -1;
+                return CanBePickedUpNow ? 10 : 0;
+            }
+        }
+
+        bool CanBePickedUpNow
+        {
+            get
+            {
+                if (!appeared || IsComplete || IsHeld) return false;
+                if (requires != null && !requires.IsComplete) return false;
+                return NextEnd() != null;
+            }
+        }
+
         public override void Interact()
         {
             if (IsComplete)
@@ -554,6 +579,15 @@ namespace CSSSimulation.Networking
 
             RJ45Socket target = SocketInRange();
             Highlight(target);
+
+            // The nearest station is usually the patch panel's workstation, whose prompt says
+            // "Press E". What the next press will really do is plug this in.
+            if (target != null && plugKey != KeyCode.None)
+                // Fully qualified on purpose: COC1 has its own PlayerInteractor in the global
+                // namespace, and a global type wins over a using directive, so the short name
+                // resolves to the wrong class.
+                CSSSimulation.Interaction.PlayerInteractor.OverridePromptThisFrame(
+                    "Press " + plugKey + " to plug in the " + cableName.ToLower());
 
             if (target != null && plugKey != KeyCode.None && Input.GetKeyDown(plugKey))
             {

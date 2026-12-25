@@ -12,10 +12,16 @@ namespace CircuitCrafter.Assessment
     /// because it holds no state - every method is a file operation keyed by
     /// profile id.
     ///
-    /// LAYOUT ON DISK (under Application.persistentDataPath)
+    /// LAYOUT ON DISK
+    /// Under Application.persistentDataPath (internal, per-run records):
     ///   Results/{profileId}/{resultId}.json   one full record per run
     ///   Results/{profileId}/results.csv       one row per run, appended
-    ///   Exports/{filename}.csv                on-demand exports for analysis
+    ///
+    /// In a visible, user-facing folder (on-demand exports for analysis):
+    ///   Windows/macOS/Linux and the Editor:  {Documents}/CircuitCrafter/outcomes-{timestamp}.csv
+    ///   Android:                             Downloads/CircuitCrafter/outcomes-{timestamp}.csv
+    ///                                        (see AndroidPublicExport - the app's own data folder
+    ///                                        cannot be opened from a phone's file manager)
     ///
     /// TWO FORMATS ON PURPOSE
     /// The JSON is the evidence: complete, self-describing, readable back into an
@@ -31,7 +37,7 @@ namespace CircuitCrafter.Assessment
     public static class ResultsRepository
     {
         private const string ResultsFolder = "Results";
-        private const string ExportsFolder = "Exports";
+        private const string ExportFolderName = "CircuitCrafter";
         private const string SummaryCsv = "results.csv";
 
         private static string RootFor(string profileId)
@@ -40,7 +46,50 @@ namespace CircuitCrafter.Assessment
             return Path.Combine(Application.persistentDataPath, ResultsFolder, safe);
         }
 
-        public static string ExportsPath => Path.Combine(Application.persistentDataPath, ExportsFolder);
+        /// <summary>
+        /// The preferred export folder: Documents/CircuitCrafter on desktop and in the Editor,
+        /// persistentDataPath/CircuitCrafter on other platforms (or if Documents can't be resolved).
+        /// Not used on Android, which exports through AndroidPublicExport instead.
+        /// This only builds the path - ExportOutcomesCsv creates the folder.
+        /// </summary>
+        public static string ExportsPath
+        {
+            get
+            {
+                string baseDir = null;
+#if UNITY_STANDALONE || UNITY_EDITOR
+                try { baseDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments); }
+                catch (Exception) { baseDir = null; }
+#endif
+                if (string.IsNullOrEmpty(baseDir)) baseDir = Application.persistentDataPath;
+                return Path.Combine(baseDir, ExportFolderName);
+            }
+        }
+
+        /// <summary>Creates the export folder if it's missing and returns it. If the preferred
+        /// location can't be created (permissions, a locked-down school PC), falls back to
+        /// persistentDataPath/CircuitCrafter so the export still succeeds.</summary>
+        /// <summary>Why the last ExportOutcomesCsv returned null, when there is something useful to tell
+        /// the learner (for example "allow storage access, then tap Export again"). Null otherwise.</summary>
+        public static string LastExportMessage { get; private set; }
+
+        private static string EnsureExportsFolder()
+        {
+            string preferred = ExportsPath;
+            try
+            {
+                Directory.CreateDirectory(preferred);
+                return preferred;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[ResultsRepository] Couldn't create '{preferred}' ({e.Message}). " +
+                                 "Falling back to the app data folder.");
+                string fallback = Path.Combine(Application.persistentDataPath, ExportFolderName);
+                Directory.CreateDirectory(fallback);
+                return fallback;
+            }
+        }
 
         // ------------------------------------------------------------------
         // Write
@@ -288,13 +337,12 @@ namespace CircuitCrafter.Assessment
         /// </summary>
         public static string ExportOutcomesCsv(string profileId, string fileName = null)
         {
+            LastExportMessage = null;
+
             try
             {
-                Directory.CreateDirectory(ExportsPath);
-
                 string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
-                string path = Path.Combine(ExportsPath,
-                    string.IsNullOrEmpty(fileName) ? $"outcomes-{stamp}.csv" : fileName);
+                string name = string.IsNullOrEmpty(fileName) ? $"outcomes-{stamp}.csv" : fileName;
 
                 var sb = new StringBuilder();
                 sb.AppendLine("result_id,finished_utc,module,mode,learner,section," +
@@ -321,9 +369,26 @@ namespace CircuitCrafter.Assessment
                     }
                 }
 
+#if UNITY_ANDROID && !UNITY_EDITOR
+                // Android: the app's own data folder can't be opened from a file manager, so the
+                // CSV goes to Downloads/CircuitCrafter through MediaStore instead.
+                string shared = AndroidPublicExport.SaveCsv(name, sb.ToString());
+                if (shared == null)
+                {
+                    LastExportMessage = AndroidPublicExport.LastError;
+                    return null;
+                }
+
+                Debug.Log($"[ResultsRepository] Exported outcomes to {shared}");
+                return shared;
+#else
+                string exportDir = EnsureExportsFolder();
+                string path = Path.Combine(exportDir, name);
+
                 File.WriteAllText(path, sb.ToString());
                 Debug.Log($"[ResultsRepository] Exported outcomes to {path}");
                 return path;
+#endif
             }
             catch (Exception e)
             {
